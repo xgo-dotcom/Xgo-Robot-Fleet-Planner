@@ -1,0 +1,98 @@
+# Xgo Robot Fleet Planner — v1000.0
+
+© 2026 Joel Garland / Xgo — All Rights Reserved.
+
+Plan a robot fleet on paper first: list your robots, tasks and zones,
+assign tasks, check a schedule for clashes, and estimate simulated battery
+drain — before any real robot moves.
+
+> **Local preview before live.** This package is built and tested locally
+> first. It is not published until moelzy approves going live.
+
+## Honest limits
+- **Planning / simulation only.** No real robot control: this app does not
+  connect to robots, send commands, or dispatch anything.
+- No GPS tracking, no live telemetry, no maps or geofences — zones are
+  labels for areas in your plan only.
+- Battery drain, runtime and charging are **simulated estimates only**,
+  based on the %/hour figure you enter. Real battery life depends on the
+  real robot, load, terrain, temperature and battery health — check the
+  manufacturer's figures and your own testing.
+- Auto-assign is a simple planning helper (best simulated battery, same
+  zone preferred). It does not dispatch real robots.
+- A finished plan does not make a fleet safe or ready. Real deployment
+  needs the robot maker's guidance, a risk assessment and supervision.
+
+## Features
+- Add robots (name, type: delivery / cleaning / warehouse / inspection /
+  garden / other, home zone, simulated starting battery %, drain %/hour,
+  planned status: idle / working / charging / offline)
+- Add tasks (title, zone, planned start HH:MM, duration minutes, priority:
+  low / medium / high / critical) and assign them to robots, or
+  auto-assign unassigned tasks by simulated battery
+- Add zones with notes; see robot/task counts per zone
+- Battery simulation: drain per task, battery after all assigned tasks,
+  estimated runtime, low/critical warnings, simulate +1 hour (working
+  robots drain, charging robots +25%/hour capped at 100%), simulate full
+  charge
+- Schedule sorted by start time with same-robot overlap (clash) detection
+- Overview stats: robots, tasks, zones, unassigned, average simulated
+  battery, low-battery count, total task minutes, clashes
+- Example fleet to start from, clear/reset, copyable plan summary, print,
+  export/import JSON
+- Dark terminal, left-hand scrolling icon rail, phone-first, all buttons work
+- Local/offline-first: no external scripts, links or network; your plan is
+  saved only in your browser's localStorage on this device
+
+## Run
+Open `index.html` in any browser. No build, no dependencies.
+
+## Test
+`node test.js` — 185 checks (needs jsdom: `npm install jsdom`, or
+`NODE_PATH` pointing at a jsdom install).
+
+## Contributing
+Ask first — see `CONTRIBUTING.md`. Pull request only, at least one approval
+from Joel (@mrj101-dotcom), Joel (moelzy) merges. See `CODEOWNERS`.
+
+Suggested price: US$19.
+
+## New specifications v1000.0
+
+Built to the Xgo new specifications (28 Dec 2026): v1000.0 label visible
+in-app, left-hand scrolling icon rail with every button working (active
+section marked for assistive tech), phone-first layout with everything in
+line and no horizontal overflow, dark terminal design, honest limits in-app
+and above, and local/offline-first privacy — no network calls, your data
+stays on this device.
+
+### How to use
+
+1. Open `index.html` in any browser (phone-first; use the left-hand scrolling icon rail to move between sections).
+2. Add your zones, then robots with simulated battery and drain rates.
+3. Add tasks with start times and durations, and assign a robot (or auto-assign).
+4. Check Battery simulation and Schedule for low batteries and clashes, then export JSON or copy the summary.
+
+### Honest limits
+
+Planning/simulation only — no real robot control, no connection to robots,
+no GPS tracking or live telemetry. Battery figures are simulated estimates
+only.
+
+### Guide and promo
+
+In the GitHub package, see the step-by-step guide picture
+`guide.png` and the short promo video `promo.mp4` — they show what
+this package does before you open it.
+
+### Permission rules and licence
+
+Ask first: open an issue and get permission before coding on this
+project. Pull request only — no direct pushes — with at least one
+approval, and moelzy merges. All Rights Reserved © 2026 Joel
+Garland / Xgo — do not copy, redistribute or use commercially
+without permission (see `LICENSE`).
+
+## Style + picture guide
+- Big transparent 3D realistic icon (`icon.webp`, AI-generated illustration) behind the title writing, spacey 3D icon buttons, smaller clearer font.
+- Labelled SVG picture diagram in Guide/Help: Add robots → Assign tasks → Check schedule → Watch battery.

@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xgo Robot Fleet Planner v1000.0</title>
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;padding-left:64px;background:#050a08;color:#c8f7d4;font-family:ui-monospace,Menlo,Consolas,monospace;overflow-x:hidden;line-height:1.45}
+.rail{position:fixed;left:0;top:0;bottom:0;width:56px;background:#07120c;border-right:1px solid #1e4d2e;display:flex;flex-direction:column;gap:6px;padding:8px 6px;overflow-y:auto;overflow-x:hidden;z-index:10;scrollbar-width:thin}
+.rail button{flex:0 0 auto;min-height:48px;background:#0a1a10;color:#9be7b0;border:1px solid #1e4d2e;border-radius:10px;font:inherit;font-size:19px;cursor:pointer}
+.rail button span{display:block;font-size:8px;letter-spacing:.02em;margin-top:2px}
+.rail button[aria-current="true"]{background:#123d22;color:#fff;border-color:#35d46a}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #35d46a;outline-offset:2px}
+main{max-width:860px;margin:0 auto;padding:16px 14px 48px}
+h1{font-size:clamp(22px,6vw,34px);margin:4px 0;color:#eaffef}
+h2{color:#7dff9e;margin:0 0 10px;font-size:20px}
+h3{color:#b7ffca;margin:14px 0 6px}
+p{margin:8px 0}.muted{color:#8fb99b}.warn{color:#ffd479}.bad{color:#ff9b9b}.good{color:#7dff9e}
+.card{background:#08130c;border:1px solid #1e4d2e;border-radius:14px;padding:14px;margin:14px 0;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{background:#0a1a10;border:1px solid #1e4d2e;border-radius:12px;padding:10px}
+.stat b{display:block;font-size:24px;color:#fff}
+label{display:block;margin:10px 0 4px;color:#b7ffca}
+input,select,textarea{width:100%;background:#030805;color:#eaffef;border:1px solid #2a6b40;border-radius:9px;padding:11px;font:inherit}
+textarea{min-height:120px}
+.btn{background:#123d22;color:#fff;border:1px solid #35d46a;border-radius:10px;padding:11px 14px;font:inherit;cursor:pointer;margin:8px 6px 0 0}
+.btn.secondary{background:#0a1a10;color:#9be7b0;border-color:#1e4d2e}
+.btn.danger{background:#2a0d0d;border-color:#8a3333;color:#ffb3b3}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.item{border:1px solid #1e4d2e;border-radius:12px;padding:11px;margin:10px 0;background:#07120c}
+.bar{height:12px;background:#12261a;border-radius:99px;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:#35d46a}
+.bar.low i{background:#ffb020}.bar.crit i{background:#ff5252}
+.tag{display:inline-block;border:1px solid #2a6b40;border-radius:99px;padding:1px 8px;margin:2px 4px 2px 0;font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid #1e4d2e;padding:7px 4px;text-align:left;vertical-align:top}
+.small{font-size:13px}
+@media (max-width:520px){main{padding:12px 10px 40px}.grid{grid-template-columns:1fr 1fr}th,td{padding:6px 2px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+@media print{.rail,.btn{display:none!important}body{padding-left:0;background:#fff;color:#000}.card,.stat,.item{background:#fff;color:#000;border-color:#999}}
+
+/* Xgo 3D spec v1000.0: 3D pop icon buttons + animated hero */
+.rail{perspective:700px}
+.rail button{min-width:48px;min-height:52px;transform-style:preserve-3d;background:linear-gradient(145deg,#14532d,#0a1f12);border:1px solid #2a6b40;box-shadow:0 6px 0 rgba(0,0,0,.65),0 12px 20px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.28),inset 0 -8px 14px rgba(0,0,0,.35);animation:xgoPop .55s cubic-bezier(.2,1.6,.4,1) both;transition:transform .18s ease,box-shadow .18s ease}
+.rail button:nth-of-type(1){animation-delay:0ms}
+.rail button:nth-of-type(2){animation-delay:60ms}
+.rail button:nth-of-type(3){animation-delay:120ms}
+.rail button:nth-of-type(4){animation-delay:180ms}
+.rail button:nth-of-type(5){animation-delay:240ms}
+.rail button:nth-of-type(6){animation-delay:300ms}
+.rail button:nth-of-type(7){animation-delay:360ms}
+.rail button:nth-of-type(8){animation-delay:420ms}
+.rail button:nth-of-type(9){animation-delay:480ms}
+.rail button:nth-of-type(10){animation-delay:540ms}
+.rail button:nth-of-type(11){animation-delay:600ms}
+.rail button span{transform:translateZ(16px);text-shadow:0 2px 6px rgba(0,0,0,.7),0 0 10px rgba(53,212,106,.75)}
+@keyframes xgoPop{from{opacity:0;transform:rotateY(-72deg) translateX(-20px) scale(.55)}to{opacity:1;transform:rotateY(0) translateX(0) scale(1)}}
+@media(hover:hover) and (pointer:fine){.rail button:hover,.rail button:focus-visible{transform:translateY(-4px) translateZ(12px) rotateX(-9deg) rotateY(11deg) scale(1.07);box-shadow:0 10px 0 rgba(0,0,0,.6),0 18px 28px rgba(0,0,0,.6),0 0 18px rgba(53,212,106,.75),inset 0 1px 0 rgba(255,255,255,.35)}}
+.rail button[aria-current="true"]{transform:translateY(-3px) translateZ(12px) scale(1.06);box-shadow:0 9px 0 rgba(0,0,0,.6),0 16px 26px rgba(0,0,0,.6),0 0 20px rgba(53,212,106,.75),inset 0 1px 0 rgba(255,255,255,.4)}
+.rail button:active{transform:translateY(3px) translateZ(0) scale(.95);box-shadow:0 2px 0 rgba(0,0,0,.65),0 6px 12px rgba(0,0,0,.5),inset 0 2px 8px rgba(0,0,0,.45)}
+.hero3d{position:relative;margin:12px 0;border:1px solid #2a6b40;border-radius:16px;overflow:hidden;background:radial-gradient(120% 140% at 50% 0%,#14532d 0%,#05090d 62%);box-shadow:0 18px 36px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12)}
+.hero3d canvas{display:block;width:100%;height:212px}
+@media(min-width:760px){.hero3d canvas{height:262px}}
+.hero3d figcaption{position:absolute;left:10px;bottom:8px;max-width:calc(100% - 20px);font-size:11px;line-height:1.45;color:#eafff2;background:rgba(3,10,8,.55);padding:4px 8px;border-radius:8px;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.rail button,.hero3d canvas{animation:none!important;transition:none!important;transform:none!important}}
+
+
+/* Xgo zoom: pinch / wheel / buttons / drag pan / reset, smooth */
+.hero3d canvas{pointer-events:auto;touch-action:none;cursor:grab}
+.hero3d canvas:active{cursor:grabbing}
+.hero3d canvas:focus-visible{outline:2px solid currentColor;outline-offset:-3px}
+.zoomctl{position:absolute;top:8px;right:8px;z-index:6;display:flex;align-items:center;gap:4px;background:rgba(3,10,8,.62);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:3px;backdrop-filter:blur(3px)}
+.zoomctl button{min-width:48px;min-height:48px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.04));color:#fff;font:inherit;font-size:19px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.3);transition:transform .15s ease,box-shadow .15s ease}
+.zoomctl button:hover,.zoomctl button:focus-visible{transform:translateY(-2px) scale(1.05)}
+.zoomctl button:active{transform:translateY(2px) scale(.95);box-shadow:0 1px 0 rgba(0,0,0,.55)}
+.zoomctl span{min-width:44px;text-align:center;font-size:11px;color:#eafff2}
+.mapwrap{position:relative}
+svg.map{touch-action:none;cursor:grab;transform-origin:50% 50%}
+svg.map:active{cursor:grabbing}
+@media(prefers-reduced-motion:reduce){.zoomctl button,svg.map{transition:none!important}}
+
+/* Xgo SpaceX-Watch style pass: 3D watermark + spacey buttons + smaller clearer font */
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif!important;font-size:15.5px!important;font-weight:500;line-height:1.55!important;letter-spacing:.015em;color:#f8fbff}
+@media(max-width:640px){body{font-size:15px!important}}
+header,header.top,.hero{position:relative;overflow:hidden;isolation:isolate}
+.xgo-watermark{position:absolute;left:50%;top:50%;width:clamp(250px,68vw,390px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:50%;opacity:.30;transform:translate(-50%,-50%) perspective(700px) rotateX(12deg) rotateY(-14deg);filter:drop-shadow(0 24px 34px rgba(0,0,0,.65)) drop-shadow(0 0 26px rgba(34,211,238,.55));-webkit-mask-image:radial-gradient(circle,#000 55%,transparent 72%);mask-image:radial-gradient(circle,#000 55%,transparent 72%);pointer-events:none;z-index:0;animation:xgoFloat 8s ease-in-out infinite}
+@media(max-width:640px){.xgo-watermark{width:min(330px,86vw);opacity:.27}}
+@keyframes xgoFloat{0%,100%{transform:translate(-50%,-52%) perspective(700px) rotateX(12deg) rotateY(-14deg)}50%{transform:translate(-50%,-47%) perspective(700px) rotateX(8deg) rotateY(-6deg) scale(1.03)}}
+header>*{position:relative;z-index:2}
+h1{text-shadow:0 3px 14px rgba(0,0,0,.9),0 0 22px rgba(34,211,238,.35)}
+nav.rail,.rail{perspective:520px}
+nav.rail button,.rail button{position:relative;overflow:visible;color:#eaf6ff!important;font-size:11.5px!important;font-weight:700;text-shadow:0 1px 3px rgba(0,0,10,.9);background:radial-gradient(1.5px 1.5px at 18% 22%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 78% 30%,#bae6fd 50%,transparent 51%),radial-gradient(1.2px 1.2px at 62% 78%,#f0abfc 50%,transparent 51%),linear-gradient(145deg,rgba(168,85,247,.42),rgba(34,211,238,.28) 45%,rgba(3,12,24,.96))!important;border:1px solid rgba(103,232,249,.65)!important;border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(2,8,16,.85),0 4px 0 rgba(2,10,18,.95),0 9px 16px rgba(0,0,0,.5);transform-style:preserve-3d;transition:transform .22s cubic-bezier(.2,1.65,.35,1),box-shadow .22s;animation:railPopIn .48s cubic-bezier(.2,1.65,.35,1) backwards}
+@keyframes railPopIn{from{opacity:0;transform:translateY(12px) rotateX(-50deg) scale(.8)}60%{opacity:1;transform:translateY(-4px) rotateX(8deg) scale(1.07)}to{opacity:1;transform:none}}
+nav.rail button:hover,.rail button:hover,nav.rail button:focus-visible,.rail button:focus-visible{transform:translateY(-3px) rotateX(7deg) rotateY(-7deg) scale(1.06);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 6px 0 rgba(2,10,18,.95),0 14px 22px rgba(0,0,0,.55),0 0 22px rgba(168,85,247,.65)}
+nav.rail button.on,.rail button.on,nav.rail button.active,.rail button.active{color:#fff!important;border-color:#fbbf24!important;transform:translateY(-2px) scale(1.04);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 5px 0 rgba(2,10,18,.95),0 12px 20px rgba(0,0,0,.55),0 0 18px rgba(251,191,36,.55)}
+.xgo-diagram{background:rgba(3,12,24,.72);border:1px solid rgba(103,232,249,.4);border-radius:16px;padding:14px;margin:14px 0}
+.xgo-diagram svg{width:100%;height:auto;display:block}
+.xgo-diagram figcaption{font-size:13px;opacity:.9;margin-top:8px}
+@media(prefers-reduced-motion:reduce){.xgo-watermark,nav.rail button,.rail button{animation:none!important;transition:none!important}}
+</style>
+<link rel="icon" type="image/webp" href="data:image/webp;base64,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">
+</head>
+<body>
+<nav class="rail" aria-label="Sections">
+<button type="button" data-xgo-target="overview" aria-label="Overview">⌂<span>HOME</span></button>
+<button type="button" data-xgo-target="robots" aria-label="Robots">🤖<span>BOTS</span></button>
+<button type="button" data-xgo-target="tasks" aria-label="Tasks">✓<span>TASKS</span></button>
+<button type="button" data-xgo-target="zones" aria-label="Zones">▦<span>ZONES</span></button>
+<button type="button" data-xgo-target="battery" aria-label="Battery simulation">▰<span>BATT</span></button>
+<button type="button" data-xgo-target="schedule" aria-label="Schedule">◷<span>PLAN</span></button>
+<button type="button" data-xgo-target="export" aria-label="Export">⇩<span>DATA</span></button>
+<button type="button" data-xgo-target="xgo-help" aria-label="Help">?<span>HELP</span></button>
+</nav>
+<main>
+<header><img class="xgo-watermark" src="data:image/webp;base64,UklGRrARAABXRUJQVlA4IKQRAABwWACdASoAAQABPpVKoEqlpKakqJaZMNASiWNu3VuE5NOD0fH7tjemDcK88hp3O9Sf5TJO5g/Kz9F4n+bT24oTdvf8TiF4CPtTzrPlP9L4U21f7P/h+op66ffe+F+jPU/7Lctz4ffo/sF/0XzV/qn0f/YfsLki30hFXhGTwi9goaXh/UN4OkYqTlp6Pt6jkXZftywUAg+8G1o8L44+KlZVIZNgXFvvry2ILadIbCkVY9xaD9r/b87kCyADYdik1Y/4+mPmhnWA1DJoPI6vfVSqQOtkNfo+t++wbT4VhgwuU3JFcOXDvxSZrmkE79UZeBIHbvsvjTovCgr6vwbS42pQY85vkVtDZV8ZJngAC3QpE4Bizyv8r2t2AZLWcZpI9gA5sy2C5SocqyJVfztnNR9Le22o2ZIf15oozQGxVKWgc7pnJpHoUcYErwBEL3U4WwtDO3IYLjTMrVzdZ9QsX/pPLi7CrOLpOiwnNoGQkQA+72kPo5aqL9FRbw4r0WRR6dpfCILtrTzXQNEwgCU6/z46jvDos2KvkHkmNQlEnze7y2lrz7Bzt5SfTOuvMflFz4b5AJmTtxukdTvNNN3JotfaozglW2kmshDi6F8Sk/N9hY6zBuhwRfT9HkltZa3CUC0IyOdCaM30kmZ58bNPW3QAa9RGzrzM/LA/BVFizAo5XQjnaXn1SPH31xMsH+rBT9cJUGD21wX3mDfus+q6fdk96R19LxoyF1NbEP9vN6K9JIEqMkQSVO1DFTCeOTEDXgq8Nb/kjyhCDXymk1b2d4hHe/9UPuppDT+w3wwFosFufRzzbFGap+CIMNHe+cs+anGzGy2dh5FNdjGFvuVZCcY0GxoU7iz8iUfoOLkhl2Mib0eyboAZZr2YPYpBA/58yvgyxC2oi/sYyF2zk/n8Wkcepxjgk99AkLlngBdt0dt/6uWE6SEH8Z+YkbvicAD+9myfdKvtbhz/S3p307F9JlIZyIBdaKH779B8nEiBuQihqfPjHCJaJOz2cgnrf2F7f2npTU+n2zbmIek58a5kHL8PuOciARJb3TFAgFPqvXrkDwcIi7+DR4GWPmxKMfRr16PmLEBmyBExpfKdnfS4j4R7fdIyIpzovtKHnMovmMJnwUJkAz7lnLZCocRsuXFzPkwvNB+yD/23CBW+mkLGt+QK9QwHvuqwLh7ZaP7DbPW36205P3EWqvP3Xwx2EQF3p7VotaLKQq8VV/lg0xwGKkzKAuMvI91Ug7EsKOtfUkX3UiDWzUpES1Of4BdQroaEvj5RgWr/0kt553At3GH+SV0IOxkV+bfYSSi3oEv0OFVs88o0WomKdAdK8BdpCBzxX8JQQcZDlziahII/UgsnOhXegH4lQdcg0G7UB4GFrqMOsDdTiLRrmgsverdlaJwik/dkFZ4dxyZrj7VVV6Mn6kk2Y6TYlrt9CD9Aw3DtBNxjJqIZlfeJ77NZw8+/c7vJTAtI/nmT6rOsxSxfx1BLhH0nMBCNNjkSR4Yq4fsgYJXWauQx+8HLD3uquximKQigngm8L1k6cA0Z7GGLuZR5pxtFoM87zF4WyZY5Xe3ZRxvfwlxt3JPgi8u+z2V6KZspeIve15hRGt+jc2++6MPwo6PjAdR6LQu6ofyx4oZOHBBudmK/xBbJj03Vtrw74XQnlxONfsZ5Y+f32OtjDoyorZWbICpgiqcRlx4ssLQTE3JlaOPM93IpQKbtdltOr8SXMaoD57w2GqdJK6Hjt4qGrFTco6JqaxAi/eJurf00+ILznUXK5FY0nnvKrwPHLGa0KZ/BBF3wCOmCHCdE8QUXMCAi6fX/uGPfJhSfgNBPt7LLXQ4dSrLRABbWKYHuoTAzOajIIJa8G7QAXAKkwiI3QBtSbADE72IIiP4cA/nAeYDf6K73u2eFlydlXg1Zz6hw5Gxf+2pTgdRHqKvnCnTOsmg+s48VcuwRFlnhqrK0K+Ejbvc5yYcbB+3+S2xv5BWj6mvvYz1eyJW4ppKZxv2LaOAj4Y4uwShgRO0TXu958LQx8rATg/+t5ws4ES5prDwMxD+i4hGw4BMk6xHd2QeLFpfJ9oHWZjOwmlC99AV7yC0IgEQX1KOl6nYngwn/eQS3bztDnrIMPnf53DHpNlBDMUA5dglkCCsvhSQRewRvoLlTEs9/rQ/0/ThQg4rD2809Onlx4fu+L9mZVS5XZKHx4RvSq8oArYJE+rSOjGzRH2yhHJhk47vJ/9CmXmKs60co8ATcEeVnRy4LxP6TtT6az0A9HDtAOrlL2Amqg2uMiKUTB92HCMt44n2g2P0MS4JYusZbf2lBWjQEEuEzAI45Ru2hepvfdJMAWTq50kIeOG1rI13OityDajacL/G0kJjuTIfLC+p9avsNNjD8sOx9U3fSB1NuLANTzT2dh0CArU3HPsVZtywvRXKZzSiRObU87E/tc0kskGMhI/8JHIQfoAEuvlEz3XryGER6YGm1tXlo8d0f5s+iuDIwca03k4K019RV9tlMc0aasNj4uSbj26f+1qrBe3ccm6SheUmH8RSExk9bm+nAKsOPfeBEWpD7FPDdJO5DsE/bR1VsLkZLzsLQ7AvvItucg1iF38yWLzs6INm2MsL9Y3aySxBYnzFgZ0Fs/SD33YNczK9jDqnGFQoY41yLmimbgxa73XWFPYlbzKxnOqxJUs07mV8CHlcYx9NuhDJ/EEO50CCk0dnDpjmNytXdcc03Db5jAcTCkVRO0qa8Sg5gUfrLqpNmDe32i+Gr3APHgoJ39q00+xA61Ks8eObe3bR/uPnvQoVDjPsBh9xJitAYaaGHF8QDFkBUFIAtVUSGceqoNxSGB9i7R7J2edziPhKc8yUW5ZMF1gNuF8BJ0LnN5qO4oyJGZRWdMPtmNq07G4esDDIsythtc6+a3/951nntOuGYKBjVBh8mPN891zoo44DxKUFPxqQZr8AnbDzkLswRS8ugGDFOcoycBG+rZ5MWW+/p6I0CbCEnamzuVIcGQzTSonjuH1OzbOgMr89Z4CdGQp+3TQS1jgbY4Nffh8s/2TRiryEDPrzWK28bswv4d2txMd9pmv/PeGLQzlGwtbXIZsTaOuDvKPJL4Zu+HkXbh9uRx2uhPyUEpbl9Sk8lWHa19X2lRW2HetffLnCY0OnNqwm+AIoOCWCyqqHVWpNOzfv+S5D26EjmaB176ohoKFsvkQRspcLQ0chESUTIa+mx3txv+FOg91eHTwY6Kaw/ntBbfJa/ugJBmtxd/joDoUN2RffWxgREr6YOebK0JNociv4Juml5Jd3zO8WKvVrXLPwvQWwJNmzqSeIquqLLteY0WIZb1yzDJIhlYIkz+ZqGjhLxB5sV7o7USjuV7r1oAN1qw6u6g4SQbqMEeXAw0HHoFsqCxjZ6D5XnNkJXZtR/pGpHW110nYIw5Waf3KGjjgL8zqdqWVI9TEPLzrg2rTDKhelgtcBs+fcDXSdXoTCnm/P0fpHfH72uhbcmiEhpjaTE/xuVXBQ5lp2TIb9NATJBPSfdgNy1VtBSgHCNYsTVGlutCpJUp9WgzfTfqQIguA2G2Fjm9b1X+b1qar3ylp/cGHr6rvBHDdKzpIWK3IOcd3ARH2Qz0wmB+vKHX56SXKbhUoer8vPVqmpIhtx2yX9Yb6rYT22PZtc4+ZtYLG2SF7+VwA+9robBJdLGRww9v4NK9k4JiLin96vI8h5VNd20tDKcxKXtlGXcY6yeubMci8mA/NzY4uPBLyzAhpXGO3jGcLRaWZeK40M0l0BtXxrz4wtMsHiOwdtkb6DbGB2Ky1ljxUEcy5Or9vK4yP3m0YVseUodVkI54F2+ju16CNqwQYi6xNE1ov3xszCigAqsCl9nfzsu0WC2iHPd1I3lEjPQ5FLoW4G8pbXHC7kW+ysQmKnnpIhRZEQYcShiU8TxSb43FRyTFiENviJdHMmd539tfPNK/mpNMHl2GuPq+LDjsOoxIevIOh4yBOToBdg89jSHby+76OCse4vOnuIn5RgSvCa/X7BL8q9UyiDzFASNAVEYhNVBmgAx26YcKnCf9Ac+zq8lSJekBS+bUnuM9ds7K61lIJXLK0jkLEVel77J1mpqQYisWVDaJVIGpOElpVBnGEl22yfhB7VzLYtbm/aLe+FXro2MckVzBWUwPuSvOkaMmZv2nnsD93L+WlltNvRvWNgGMw+A6o2ry7IF6MJnaH1gF3x1EIlwsEr8+rYV99+hKzb1v0xaEzPVcvDuz0PGOk+8p4d+9toIdeVHvdFOQqQ2/Vlbp/L/bDNIyQCZiHc1LgV/TZUHDO7UiOf+Ed47/JaYp/u9xhvpLbRspByfU3T7oJyzB+qNMP94hcRmI5GgyGc/Pux64J4rSZx2YbculPpQSg/CTNACMWoMGJWV1c8Ft7iz7UK0n4AWee8slqKjTniUeJAiZE9sbpCShY+yVq2UaGgYD5brk1NqPQ9SHVszYOqzL6Mbu67oCz8rk8qTEL1ZaqDNwIDr1v2s3xq+hUpAmOuxF8ee/By/dGb4eOmVZosGcB3N3M8avBBec13R/eDRbiOx1NIdgYexoxlO2X7GjbiWrDBXrpxNf/7dpl5YyjDAHyaFg2g6Kc6UlbVHykh5X4V8Vhmq1gluDGa1fnlCT0qLyVINDf7RUYXV7NXPuHe0V7G9e9NON7ugzU4ycz1Sd9xV7Oa4Bms481a2RxlwqfE9HDJ3tfNAzB1qjPr4deFhpE/IJYBOySIiZIlOr0y6wPOV0bDPTekqW6dhhJn69+6ebtg9pmREInkxcf7aFdDsE7AWLfcmDIGFy4xmJkpWVm9eOhDd6D5JThM14FzsraFz7OrVckPu6cl3/QyFFIcDK+kM3MaCkVVBd/8az118sK9CL4898pT2KzeHJP/j7BbmNxXIgexaKVVFHsYaiso2sMCbK+d7FCnzHskazCy9S8Aqnh+ydtWT9iBN+6f3ophE9g6CvG5LQeZvKPSsnlpXLp0MAbA5oMTITLtEKlIEx12IvrnzZ3nzZjnf42cRESL3WXYDmvuvdeLuqO5+KVX2AiB56DWt/2uhOqhmzjetxGiK1RfYLtq3vcETNIy7FiVeyu6D3gUeLHHiqEo9HZY9/2B0yJCZB/e8UMBDwHx989OSBxEj7K2S1ePuyWPMX+yG4RxYfGtYITwq1PJ2r5F/2GK8bURsCKd/i4U2xkDs+V2VdlesLkrjNgvXb0oyAsmNXMs3jnXGvjVkT4S3o/1rXuxl1oa6H5k2AXRnUYLkQL40/BcIwrYVn125+qawj/E0JgQ/I35xwAy7ODZpW4czqqfm4l3V54mITDBoW1Gyf37vzOtx86VeNvrR2CtO3LKU7Ox4BHK1TQ128/Ft5TLGkM8Cmobpw4IcTAsVaS7Zmho86ntl/XTFXu10NNaRtw8QPVArNurp8MLXK8fu5MANgvRsrpkeYL8cITaok2XEE96ugFdtjmerOzEo110Hk8tfbiJ8vOjGP2VyvUasktXZabjjvrHCC/jJnunc2lxr1d/eXgBfpB9iG373qPDWiKOXseDdSSmqX/QUFSDfz3WdBgs7OGIpB+3cydQggj9celNpf8UJkYyserWpEya++BCq89F5SE6G6xkvU2s/EIkZ9dg3SIoBNzDN8pEcwp1dkY3wDpyugU6ZhablYwaUMzGazru2yDx7Rst5ib055F46WGfv5M75/f8ZiTPdDXRtBPjYQDqF4atHnpFTuXfmRRmF4Y9Ur/FSoFQT6uo5v7K1OlPSP0kisE3ICYTGCO4/zK4Ipxj/6Af2qy7RsRDmT7px33ZK5IAzIPRts9rAADNbKdDYfAchHDYOHY/s9MAo+hQmUkdRO3NHWIEgTCJdEsPYrwMX+fYuACM4qTYyTx0c8U1vhsykkVA4/Jwr4DlLrC3fA3DRnUUE50YplgC2G8UrMPCCcT3slg3zix8Pt5kljyDP7zk9Scxqq8XTGZGayFJswQ9Otjt/0ZdsfLgVczTZxLueNgjian7dWE1/KMng0jgT/dZ+0BXvF/WFBAJ601PAAAAA" alt="" aria-hidden="true" title="AI-generated illustration">
+<p class="muted">$ xgo robot-fleet-planner --simulate</p>
+<h1>Xgo Robot Fleet Planner <span class="good">v1000.0</span></h1>
+<p>Plan a robot fleet on paper first: robots, tasks, zones, assignments, a schedule, and simulated battery drain — before any real robot moves.</p>
+<p class="warn"><strong>Planning / simulation only.</strong> This app does <strong>not</strong> control real robots. No real robot control, no connection to robots, no GPS tracking, no live telemetry, no commands are sent anywhere. Battery numbers are simulated estimates only.</p>
+<p class="muted small">Local/offline-first privacy: no network calls, no account, no external scripts — your data stays on this device in your browser's localStorage. Suggested price: US$19.</p>
+<figure class="hero3d" aria-label="Animated stylised 3D simulation of a robot fleet moving on a floor grid">
+<canvas id="heroCanvas" tabindex="0" role="img" aria-label="Stylised 3D simulation: a fleet of robots moving across a perspective floor grid in front of charging docks. Planning simulation only, no real robot control or tracking."></canvas>
+<div class="zoomctl" role="group" aria-label="hero zoom controls"><button type="button" data-hero-zoom="out" aria-label="Zoom hero out">−</button><span data-hero-zoom-label aria-live="polite">100%</span><button type="button" data-hero-zoom="in" aria-label="Zoom hero in">+</button><button type="button" data-hero-zoom="reset" aria-label="Reset hero zoom">⟲</button></div>
+<figcaption>Stylised 3D simulation — robot fleet on a floor grid, in depth. Planning only: no real robot control, no GPS tracking, no live telemetry. Pinch, scroll, drag, or use +/− to zoom and pan; ⟲ resets.</figcaption>
+</figure>
+</header>
+
+<section class="card" id="overview">
+<h2>⌂ Overview</h2>
+<div class="grid">
+<div class="stat"><span>Robots</span><b id="statRobots">0</b></div>
+<div class="stat"><span>Tasks</span><b id="statTasks">0</b></div>
+<div class="stat"><span>Zones</span><b id="statZones">0</b></div>
+<div class="stat"><span>Unassigned</span><b id="statUnassigned">0</b></div>
+<div class="stat"><span>Avg battery (sim)</span><b id="statBattery">—</b></div>
+<div class="stat"><span>Low battery</span><b id="statLow">0</b></div>
+<div class="stat"><span>Task minutes</span><b id="statMinutes">0</b></div>
+<div class="stat"><span>Schedule clashes</span><b id="statClashes">0</b></div>
+</div>
+<p id="overviewNote" class="muted">Add robots and tasks, assign them, then check battery and schedule.</p>
+<div class="row">
+<button class="btn" id="exampleBtn" type="button">Load example fleet</button>
+<button class="btn secondary" id="clearBtn" type="button">Clear plan</button>
+</div>
+</section>
+
+<section class="card" id="robots">
+<h2>🤖 Robots</h2>
+<p class="muted">A robot here is a plan entry only — naming one does not connect to or control a real robot.</p>
+<label for="robotName">Robot name</label>
+<input id="robotName" placeholder="e.g. Rover-1" autocomplete="off">
+<label for="robotType">Type</label>
+<select id="robotType">
+<option value="delivery">Delivery</option>
+<option value="cleaning">Cleaning</option>
+<option value="warehouse">Warehouse</option>
+<option value="inspection">Inspection</option>
+<option value="garden">Garden</option>
+<option value="other">Other</option>
+</select>
+<label for="robotZone">Home zone</label>
+<select id="robotZone"></select>
+<label for="robotBattery">Starting battery % (simulated)</label>
+<input id="robotBattery" type="number" min="0" max="100" step="1" value="90">
+<label for="robotDrain">Battery drain % per hour while working (simulated estimate)</label>
+<input id="robotDrain" type="number" min="1" max="100" step="1" value="15">
+<label for="robotStatus">Planned status</label>
+<select id="robotStatus">
+<option value="idle">Idle</option>
+<option value="working">Working</option>
+<option value="charging">Charging</option>
+<option value="offline">Offline (planned)</option>
+</select>
+<button class="btn" id="addRobotBtn" type="button">Add robot</button>
+<p id="robotMsg" class="small" role="status"></p>
+<div id="robotList"></div>
+</section>
+
+<section class="card" id="tasks">
+<h2>✓ Tasks</h2>
+<label for="taskTitle">Task title</label>
+<input id="taskTitle" placeholder="e.g. Deliver parts to Bay 2" autocomplete="off">
+<label for="taskZone">Zone</label>
+<select id="taskZone"></select>
+<label for="taskStart">Planned start (HH:MM)</label>
+<input id="taskStart" type="time" value="09:00">
+<label for="taskDuration">Duration (minutes)</label>
+<input id="taskDuration" type="number" min="1" max="1440" step="1" value="45">
+<label for="taskPriority">Priority</label>
+<select id="taskPriority">
+<option value="low">Low</option>
+<option value="medium" selected>Medium</option>
+<option value="high">High</option>
+<option value="critical">Critical</option>
+</select>
+<label for="taskRobot">Assign to robot</label>
+<select id="taskRobot"><option value="">Unassigned</option></select>
+<button class="btn" id="addTaskBtn" type="button">Add task</button>
+<button class="btn secondary" id="autoAssignBtn" type="button">Auto-assign unassigned (simulated)</button>
+<p id="taskMsg" class="small" role="status"></p>
+<div id="taskList"></div>
+</section>
+
+<section class="card" id="zones">
+<h2>▦ Zones</h2>
+<p class="muted">Zones are labels for areas in your plan (e.g. Warehouse A, Yard, Level 2). They are not maps, GPS areas, or geofences, and nothing is tracked.</p>
+<label for="zoneName">Zone name</label>
+<input id="zoneName" placeholder="e.g. Warehouse A" autocomplete="off">
+<label for="zoneNote">Note (optional)</label>
+<input id="zoneNote" placeholder="e.g. charging dock near door" autocomplete="off">
+<button class="btn" id="addZoneBtn" type="button">Add zone</button>
+<p id="zoneMsg" class="small" role="status"></p>
+<div id="zoneList"></div>
+</section>
+
+<section class="card" id="battery">
+<h2>▰ Battery simulation</h2>
+<p class="warn">Simulated battery only. Real battery life depends on the real robot, load, terrain, temperature and battery health — always check the manufacturer's figures and your own testing.</p>
+<div id="batteryList"></div>
+<h3>Simulate time passing</h3>
+<p class="muted">Advancing the simulation drains robots marked working / with assigned tasks, and charges robots marked charging (+25% per simulated hour, capped at 100%). Nothing real changes.</p>
+<div class="row">
+<button class="btn" id="simHourBtn" type="button">Simulate +1 hour</button>
+<button class="btn secondary" id="simChargeBtn" type="button">Simulate charging all to 100%</button>
+</div>
+<p id="simMsg" class="small" role="status"></p>
+</section>
+
+<section class="card" id="schedule">
+<h2>◷ Schedule</h2>
+<p class="muted">Your planned day, sorted by start time. Clashes flag the same robot booked on overlapping tasks — fix them in the plan, because this app cannot reschedule real robots.</p>
+<div id="scheduleList"></div>
+<p id="clashMsg" class="small" role="status"></p>
+</section>
+
+<section class="card" id="export">
+<h2>⇩ Export / import</h2>
+<label for="summaryText">Plan summary (copyable)</label>
+<textarea id="summaryText" readonly></textarea>
+<div class="row">
+<button class="btn" id="copyBtn" type="button">Copy summary</button>
+<button class="btn secondary" id="printBtn" type="button">Print</button>
+</div>
+<label for="jsonText">Plan JSON (export / import)</label>
+<textarea id="jsonText" placeholder="Exported JSON appears here. Paste JSON here to import."></textarea>
+<div class="row">
+<button class="btn" id="exportBtn" type="button">Export JSON</button>
+<button class="btn secondary" id="importBtn" type="button">Import JSON</button>
+<button class="btn danger" id="resetBtn" type="button">Reset all</button>
+</div>
+<p id="exportMsg" class="small" role="status"></p>
+</section>
+
+<section class="card" id="xgo-help">
+<h2>? Help</h2>
+<figure class="xgo-diagram" aria-label="How Robot Fleet Planner works diagram"><h3>🤖 How it works — picture guide</h3><svg viewBox="0 0 640 170" role="img" aria-label="Step flow: Add robots then Assign tasks then Check schedule then Watch battery"><title>Robot Fleet Planner step flow</title><text x="320" y="30" text-anchor="middle" fill="#bae6fd" font-size="17" font-weight="bold">Robot Fleet Planner: 4 easy steps</text><g><rect x="10" y="55" width="140" height="86" rx="16" fill="#0b2239" stroke="#67e8f9" stroke-width="2"/><circle cx="80" cy="82" r="17" fill="#7c3aed"/><text x="80" y="89" text-anchor="middle" fill="#fff" font-size="17" font-weight="bold">1</text><text x="80" y="122" text-anchor="middle" fill="#f8fbff" font-size="14" font-weight="bold">Add robots</text></g><text x="160" y="105" text-anchor="middle" fill="#fbbf24" font-size="26" font-weight="bold">›</text><g><rect x="170" y="55" width="140" height="86" rx="16" fill="#0b2239" stroke="#67e8f9" stroke-width="2"/><circle cx="240" cy="82" r="17" fill="#7c3aed"/><text x="240" y="89" text-anchor="middle" fill="#fff" font-size="17" font-weight="bold">2</text><text x="240" y="122" text-anchor="middle" fill="#f8fbff" font-size="14" font-weight="bold">Assign tasks</text></g><text x="320" y="105" text-anchor="middle" fill="#fbbf24" font-size="26" font-weight="bold">›</text><g><rect x="330" y="55" width="140" height="86" rx="16" fill="#0b2239" stroke="#67e8f9" stroke-width="2"/><circle cx="400" cy="82" r="17" fill="#7c3aed"/><text x="400" y="89" text-anchor="middle" fill="#fff" font-size="17" font-weight="bold">3</text><text x="400" y="122" text-anchor="middle" fill="#f8fbff" font-size="14" font-weight="bold">Check schedule</text></g><text x="480" y="105" text-anchor="middle" fill="#fbbf24" font-size="26" font-weight="bold">›</text><g><rect x="490" y="55" width="140" height="86" rx="16" fill="#0b2239" stroke="#67e8f9" stroke-width="2"/><circle cx="560" cy="82" r="17" fill="#7c3aed"/><text x="560" y="89" text-anchor="middle" fill="#fff" font-size="17" font-weight="bold">4</text><text x="560" y="122" text-anchor="middle" fill="#f8fbff" font-size="14" font-weight="bold">Watch battery</text></g></svg><figcaption>Follow steps 1 to 4 in order. Planning/simulation only — no real robot control.</figcaption></figure>
+<h3>How to use</h3>
+<ol>
+<li>Add your zones (areas in your plan).</li>
+<li>Add robots with a simulated starting battery and drain rate.</li>
+<li>Add tasks, set start times and durations, and assign a robot (or auto-assign).</li>
+<li>Check Battery simulation and Schedule for low batteries and clashes.</li>
+<li>Export JSON or copy the summary to share the plan.</li>
+</ol>
+<h3>Honest limits</h3>
+<ul>
+<li>Planning / simulation only — no real robot control, no connection to robots, no commands sent.</li>
+<li>No GPS tracking, no live telemetry, no maps or geofences; zones are labels only.</li>
+<li>Battery drain, runtime and charging are simulated estimates only, not manufacturer figures.</li>
+<li>Auto-assign is a simple planning helper (best simulated battery in/near the zone); it does not dispatch real robots.</li>
+<li>A finished plan does not make a fleet safe or ready — real deployment needs the robot maker’s guidance, risk assessment and supervision.</li>
+</ul>
+<h3>privacy</h3>
+<p>Local/offline-first privacy: no network calls and no account — your data stays on this device in localStorage. Exported JSON goes only where you paste or save it.</p>
+<h3>Licence</h3>
+<p>© 2026 Joel Garland / Xgo — All Rights Reserved. Do not copy, redistribute or use commercially without permission. Suggested price: US$19.</p>
+</section>
+
+<footer class="muted small">
+<p>Xgo Robot Fleet Planner v1000.0 · © 2026 Joel Garland / Xgo — All Rights Reserved · Planning/simulation only, no real robot control.</p>
+</footer>
+</main>
+<script>
+"use strict";
+var KEY="xgo-robot-fleet-planner-v1000";
+var TYPES=["delivery","cleaning","warehouse","inspection","garden","other"];
+var STATUSES=["idle","working","charging","offline"];
+var PRIORITIES=["low","medium","high","critical"];
+function clamp(n,lo,hi){n=Number(n);if(!isFinite(n))return lo;return Math.min(hi,Math.max(lo,n));}
+function clampBattery(n){return Math.round(clamp(n,0,100));}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function uid(p){return p+"-"+Date.now().toString(36)+"-"+Math.floor(Math.random()*1e6).toString(36);}
+function timeToMin(t){var m=/^(\d{1,2}):(\d{2})$/.exec(String(t||""));if(!m)return null;var h=+m[1],mi=+m[2];if(h>23||mi>59)return null;return h*60+mi;}
+function minToTime(m){m=((Math.round(m)%1440)+1440)%1440;var h=Math.floor(m/60),mi=m%60;return (h<10?"0":"")+h+":"+(mi<10?"0":"")+mi;}
+function drainForTask(robot,task){if(!robot||!task)return 0;return Math.round(clamp(robot.drainPerHour,0,100)*clamp(task.durationMin,0,1440)/60*10)/10;}
+function batteryAfter(robot,tasks){var used=0;(tasks||[]).forEach(function(t){used+=drainForTask(robot,t);});return Math.round(clamp(clampBattery(robot?robot.battery:0)-used,0,100)*10)/10;}
+function runtimeHours(robot){if(!robot||!(robot.drainPerHour>0))return 0;return Math.round(clampBattery(robot.battery)/clamp(robot.drainPerHour,1,100)*10)/10;}
+function batteryState(pct){pct=clampBattery(pct);return pct<20?"critical":pct<40?"low":"ok";}
+function tasksForRobot(tasks,robotId){return (tasks||[]).filter(function(t){return t.robotId===robotId;});}
+function validateRobot(r){var e=[];if(!r||!String(r.name||"").trim())e.push("Robot name is required.");if(r&&TYPES.indexOf(r.type)<0)e.push("Unknown robot type.");if(r&&STATUSES.indexOf(r.status)<0)e.push("Unknown robot status.");if(r&&!(Number(r.drainPerHour)>0))e.push("Drain per hour must be above 0.");return e;}
+function validateTask(t){var e=[];if(!t||!String(t.title||"").trim())e.push("Task title is required.");if(t&&timeToMin(t.start)==null)e.push("Start time must be HH:MM.");if(t&&!(Number(t.durationMin)>0))e.push("Duration must be above 0 minutes.");if(t&&PRIORITIES.indexOf(t.priority)<0)e.push("Unknown priority.");return e;}
+function validateZone(z){var e=[];if(!z||!String(z.name||"").trim())e.push("Zone name is required.");return e;}
+function scheduleSort(tasks){return (tasks||[]).slice().sort(function(a,b){return (timeToMin(a.start)||0)-(timeToMin(b.start)||0)||String(a.title).localeCompare(String(b.title));});}
+function findConflicts(tasks){var out=[],list=scheduleSort(tasks);for(var i=0;i<list.length;i++){for(var j=i+1;j<list.length;j++){var a=list[i],b=list[j];if(!a.robotId||a.robotId!==b.robotId)continue;var a0=timeToMin(a.start),b0=timeToMin(b.start);if(a0==null||b0==null)continue;if(a0<b0+Number(b.durationMin||0)&&b0<a0+Number(a.durationMin||0))out.push({robotId:a.robotId,a:a.id,b:b.id});}}return out;}
+function estimateFleet(state){var robots=state.robots||[],tasks=state.tasks||[],zones=state.zones||[];
+ var avg=robots.length?Math.round(robots.reduce(function(s,r){return s+clampBattery(r.battery);},0)/robots.length):0;
+ return{robots:robots.length,tasks:tasks.length,zones:zones.length,
+ unassigned:tasks.filter(function(t){return !t.robotId;}).length,
+ avgBattery:avg,lowBattery:robots.filter(function(r){return clampBattery(r.battery)<40;}).length,
+ criticalBattery:robots.filter(function(r){return clampBattery(r.battery)<20;}).length,
+ taskMinutes:tasks.reduce(function(s,t){return s+Number(t.durationMin||0);},0),
+ clashes:findConflicts(tasks).length};}
+function pickRobotForTask(state,task){var best=null,bestScore=-1;(state.robots||[]).forEach(function(r){if(r.status==="offline"||r.status==="charging")return;var after=batteryAfter(r,tasksForRobot(state.tasks,r.id).concat([task]));if(after<15)return;var score=after+(r.zone===task.zone?20:0)-tasksForRobot(state.tasks,r.id).length*5;if(score>bestScore){bestScore=score;best=r;}});return best;}
+function simulateHour(state){var next=JSON.parse(JSON.stringify(state));next.robots.forEach(function(r){var assigned=tasksForRobot(next.tasks,r.id).length>0;if(r.status==="charging")r.battery=clampBattery(r.battery+25);else if(r.status==="working"||assigned)r.battery=clampBattery(r.battery-clamp(r.drainPerHour,0,100));});return next;}
+function summaryText(state){var s=estimateFleet(state),lines=[];
+ lines.push("Xgo Robot Fleet Planner v1000.0 — plan summary (simulation only, no real robot control)");
+ lines.push("Robots: "+s.robots+" · Tasks: "+s.tasks+" · Zones: "+s.zones+" · Unassigned: "+s.unassigned+" · Task minutes: "+s.taskMinutes+" · Clashes: "+s.clashes);
+ lines.push("");lines.push("Robots:");
+ state.robots.forEach(function(r){lines.push("- "+r.name+" ("+r.type+", "+r.zone+") battery "+clampBattery(r.battery)+"% sim, drain "+r.drainPerHour+"%/h, "+r.status+", after assigned tasks "+batteryAfter(r,tasksForRobot(state.tasks,r.id))+"%");});
+ lines.push("");lines.push("Schedule:");
+ scheduleSort(state.tasks).forEach(function(t){var r=state.robots.filter(function(x){return x.id===t.robotId;})[0];lines.push("- "+t.start+"–"+minToTime((timeToMin(t.start)||0)+Number(t.durationMin||0))+" "+t.title+" ["+t.zone+", "+t.priority+"] → "+(r?r.name:"unassigned"));});
+ lines.push("");lines.push("Zones: "+state.zones.map(function(z){return z.name;}).join(", "));
+ lines.push("Honest limits: planning/simulation only. Battery figures are simulated estimates, not real telemetry.");return lines.join("\n");}
+function exportData(state){return{app:"Xgo Robot Fleet Planner",version:"v1000.0",simulationOnly:true,exportedAt:new Date().toISOString(),zones:state.zones,robots:state.robots,tasks:state.tasks};}
+function importData(obj){if(!obj||typeof obj!=="object")throw new Error("Not a plan object.");var zones=Array.isArray(obj.zones)?obj.zones:[],robots=Array.isArray(obj.robots)?obj.robots:[],tasks=Array.isArray(obj.tasks)?obj.tasks:[];
+ return{zones:zones.map(function(z){return{id:String(z.id||uid("zone")),name:String(z.name||"Zone"),note:String(z.note||"")};}),
+ robots:robots.map(function(r){return{id:String(r.id||uid("robot")),name:String(r.name||"Robot"),type:TYPES.indexOf(r.type)>=0?r.type:"other",zone:String(r.zone||"Unzoned"),battery:clampBattery(r.battery),drainPerHour:clamp(r.drainPerHour||15,1,100),status:STATUSES.indexOf(r.status)>=0?r.status:"idle"};}),
+ tasks:tasks.map(function(t){return{id:String(t.id||uid("task")),title:String(t.title||"Task"),zone:String(t.zone||"Unzoned"),start:timeToMin(t.start)!=null?t.start:"09:00",durationMin:clamp(t.durationMin||30,1,1440),priority:PRIORITIES.indexOf(t.priority)>=0?t.priority:"medium",robotId:String(t.robotId||"")};})};}
+window.XgoRobotFleet={clampBattery:clampBattery,drainForTask:drainForTask,batteryAfter:batteryAfter,runtimeHours:runtimeHours,batteryState:batteryState,validateRobot:validateRobot,validateTask:validateTask,validateZone:validateZone,scheduleSort:scheduleSort,findConflicts:findConflicts,estimateFleet:estimateFleet,pickRobotForTask:pickRobotForTask,simulateHour:simulateHour,summaryText:summaryText,exportData:exportData,importData:importData,timeToMin:timeToMin,minToTime:minToTime,TYPES:TYPES,STATUSES:STATUSES,PRIORITIES:PRIORITIES};
+
+function defaultState(){return{zones:[{id:"zone-warehouse",name:"Warehouse A",note:""},{id:"zone-yard",name:"Yard",note:""},{id:"zone-office",name:"Office",note:""}],robots:[],tasks:[]};}
+function exampleState(){var s=defaultState();
+ s.robots=[{id:"robot-rover1",name:"Rover-1",type:"delivery",zone:"Warehouse A",battery:92,drainPerHour:14,status:"idle"},
+ {id:"robot-scrub1",name:"Scrub-1",type:"cleaning",zone:"Office",battery:64,drainPerHour:18,status:"working"},
+ {id:"robot-look1",name:"Lookout-1",type:"inspection",zone:"Yard",battery:35,drainPerHour:10,status:"charging"}];
+ s.tasks=[{id:"task-1",title:"Deliver parts to Bay 2",zone:"Warehouse A",start:"09:00",durationMin:45,priority:"high",robotId:"robot-rover1"},
+ {id:"task-2",title:"Clean office floors",zone:"Office",start:"10:00",durationMin:90,priority:"medium",robotId:"robot-scrub1"},
+ {id:"task-3",title:"Inspect yard fence line",zone:"Yard",start:"11:30",durationMin:60,priority:"medium",robotId:""}];
+ return s;}
+var state=defaultState();
+try{var saved=localStorage.getItem(KEY);if(saved)state=importData(JSON.parse(saved));if(!state.zones.length)state.zones=defaultState().zones;}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(exportData(state)));}catch(e){}}
+function $(id){return document.getElementById(id);}
+function robotById(id){return state.robots.filter(function(r){return r.id===id;})[0]||null;}
+
+function fillZoneSelects(){var opts=state.zones.map(function(z){return'<option value="'+esc(z.name)+'">'+esc(z.name)+"</option>";}).join("")||'<option value="Unzoned">Unzoned</option>';
+ ["robotZone","taskZone"].forEach(function(id){var el=$(id),v=el.value;el.innerHTML=opts;if(v)el.value=v;});}
+function fillRobotSelect(){var el=$("taskRobot"),v=el.value;el.innerHTML='<option value="">Unassigned</option>'+state.robots.map(function(r){return'<option value="'+esc(r.id)+'">'+esc(r.name)+" ("+clampBattery(r.battery)+"% sim)</option>";}).join("");el.value=v;}
+
+function render(){
+ fillZoneSelects();fillRobotSelect();
+ var s=estimateFleet(state);
+ $("statRobots").textContent=s.robots;$("statTasks").textContent=s.tasks;$("statZones").textContent=s.zones;
+ $("statUnassigned").textContent=s.unassigned;$("statBattery").textContent=s.robots?s.avgBattery+"%":"—";
+ $("statLow").textContent=s.lowBattery;$("statMinutes").textContent=s.taskMinutes;$("statClashes").textContent=s.clashes;
+ $("overviewNote").textContent=s.robots===0?"Add robots and tasks, assign them, then check battery and schedule.":
+  (s.unassigned? s.unassigned+" task(s) still unassigned. ":"All tasks assigned. ")+(s.clashes?s.clashes+" schedule clash(es) to fix.":"No schedule clashes.")+(s.criticalBattery?" "+s.criticalBattery+" robot(s) at critical simulated battery.":"");
+
+ $("robotList").innerHTML=state.robots.length?state.robots.map(function(r){var mine=tasksForRobot(state.tasks,r.id),after=batteryAfter(r,mine);
+  return'<div class="item"><strong>'+esc(r.name)+'</strong> <span class="tag">'+esc(r.type)+'</span><span class="tag">'+esc(r.zone)+'</span><span class="tag">'+esc(r.status)+'</span>'+
+  '<div class="bar '+(batteryState(r.battery)==="critical"?"crit":batteryState(r.battery)==="low"?"low":"")+'"><i style="width:'+clampBattery(r.battery)+'%"></i></div>'+
+  '<span class="small">Battery '+clampBattery(r.battery)+'% (sim) · drain '+esc(r.drainPerHour)+'%/h · runtime ~'+runtimeHours(r)+'h · '+mine.length+' task(s) · after tasks '+after+'%</span>'+
+  '<div class="row"><button class="btn secondary" type="button" data-charge="'+esc(r.id)+'">Mark charging</button><button class="btn danger" type="button" data-del-robot="'+esc(r.id)+'">Delete robot</button></div></div>';}).join("")
+  :'<p class="muted">No robots yet. Add one above, or load the example fleet.</p>';
+
+ $("taskList").innerHTML=state.tasks.length?scheduleSort(state.tasks).map(function(t){var r=robotById(t.robotId);
+  var drain=r?drainForTask(r,t):0;
+  return'<div class="item"><strong>'+esc(t.title)+'</strong> <span class="tag">'+esc(t.priority)+'</span><span class="tag">'+esc(t.zone)+'</span>'+
+  '<div class="small">'+esc(t.start)+'–'+minToTime((timeToMin(t.start)||0)+Number(t.durationMin))+' · '+esc(t.durationMin)+' min · '+(r?"→ "+esc(r.name)+" · battery drain ~"+drain+"% (sim)":'<span class="warn">unassigned</span>')+'</div>'+
+  '<label class="small">Assign <select data-assign="'+esc(t.id)+'"><option value="">Unassigned</option>'+state.robots.map(function(x){return'<option value="'+esc(x.id)+'"'+(x.id===t.robotId?" selected":"")+">"+esc(x.name)+"</option>";}).join("")+'</select></label>'+
+  '<div class="row"><button class="btn danger" type="button" data-del-task="'+esc(t.id)+'">Delete task</button></div></div>';}).join("")
+  :'<p class="muted">No tasks yet.</p>';
+
+ $("zoneList").innerHTML=state.zones.length?state.zones.map(function(z){var rc=state.robots.filter(function(r){return r.zone===z.name;}).length,tc=state.tasks.filter(function(t){return t.zone===z.name;}).length;
+  return'<div class="item"><strong>'+esc(z.name)+'</strong>'+(z.note?' <span class="muted">'+esc(z.note)+'</span>':"")+'<div class="small">'+rc+' robot(s) · '+tc+' task(s)</div><div class="row"><button class="btn danger" type="button" data-del-zone="'+esc(z.id)+'">Delete zone</button></div></div>';}).join("")
+  :'<p class="muted">No zones yet.</p>';
+
+ $("batteryList").innerHTML=state.robots.length?'<table><thead><tr><th>Robot</th><th>Now (sim)</th><th>After tasks</th><th>Runtime</th><th>Verdict</th></tr></thead><tbody>'+
+  state.robots.map(function(r){var after=batteryAfter(r,tasksForRobot(state.tasks,r.id));
+   var verdict=after<15?'<span class="bad">Charge / reassign first</span>':after<40?'<span class="warn">Tight — plan a charge</span>':'<span class="good">OK on paper</span>';
+   return"<tr><td>"+esc(r.name)+"</td><td>"+clampBattery(r.battery)+"%</td><td>"+after+"%</td><td>~"+runtimeHours(r)+"h</td><td>"+verdict+"</td></tr>";}).join("")+"</tbody></table>"
+  :'<p class="muted">Add a robot to see simulated battery estimates.</p>';
+
+ var conflicts=findConflicts(state.tasks);
+ $("scheduleList").innerHTML=state.tasks.length?'<table><thead><tr><th>Time</th><th>Task</th><th>Zone</th><th>Robot</th></tr></thead><tbody>'+
+  scheduleSort(state.tasks).map(function(t){var r=robotById(t.robotId);return"<tr><td>"+esc(t.start)+"–"+minToTime((timeToMin(t.start)||0)+Number(t.durationMin))+"</td><td>"+esc(t.title)+"</td><td>"+esc(t.zone)+"</td><td>"+(r?esc(r.name):'<span class="warn">unassigned</span>')+"</td></tr>";}).join("")+"</tbody></table>"
+  :'<p class="muted">No scheduled tasks yet.</p>';
+ $("clashMsg").textContent=conflicts.length?conflicts.length+" clash(es): same robot on overlapping tasks. Reassign or move a start time.":"No clashes in this plan.";
+ $("clashMsg").className="small "+(conflicts.length?"bad":"good");
+ $("summaryText").value=summaryText(state);
+ save();
+}
+
+$("addRobotBtn").addEventListener("click",function(){var r={id:uid("robot"),name:$("robotName").value.trim(),type:$("robotType").value,zone:$("robotZone").value||"Unzoned",battery:clampBattery($("robotBattery").value),drainPerHour:clamp($("robotDrain").value,1,100),status:$("robotStatus").value};
+ var e=validateRobot(r);if(e.length){$("robotMsg").textContent=e.join(" ");return;}
+ if(state.robots.some(function(x){return x.name.toLowerCase()===r.name.toLowerCase();})){$("robotMsg").textContent="A robot with that name is already in the plan.";return;}
+ state.robots.push(r);$("robotName").value="";$("robotMsg").textContent="Added "+r.name+" to the plan (simulation only).";render();});
+$("addTaskBtn").addEventListener("click",function(){var t={id:uid("task"),title:$("taskTitle").value.trim(),zone:$("taskZone").value||"Unzoned",start:$("taskStart").value,durationMin:clamp($("taskDuration").value,1,1440),priority:$("taskPriority").value,robotId:$("taskRobot").value};
+ var e=validateTask(t);if(e.length){$("taskMsg").textContent=e.join(" ");return;}
+ state.tasks.push(t);$("taskTitle").value="";$("taskMsg").textContent="Added task “"+t.title+"”.";render();});
+$("autoAssignBtn").addEventListener("click",function(){var n=0;state.tasks.forEach(function(t){if(t.robotId)return;var r=pickRobotForTask(state,t);if(r){t.robotId=r.id;n++;}});
+ $("taskMsg").textContent=n?"Auto-assigned "+n+" task(s) in the plan (simulated — nothing was dispatched).":"No unassigned task could be safely auto-assigned on simulated battery. Add/charge a robot in the plan.";render();});
+$("addZoneBtn").addEventListener("click",function(){var z={id:uid("zone"),name:$("zoneName").value.trim(),note:$("zoneNote").value.trim()};
+ var e=validateZone(z);if(e.length){$("zoneMsg").textContent=e.join(" ");return;}
+ if(state.zones.some(function(x){return x.name.toLowerCase()===z.name.toLowerCase();})){$("zoneMsg").textContent="That zone already exists.";return;}
+ state.zones.push(z);$("zoneName").value="";$("zoneNote").value="";$("zoneMsg").textContent="Added zone "+z.name+".";render();});
+$("exampleBtn").addEventListener("click",function(){state=exampleState();render();$("overviewNote").textContent="Example fleet loaded — simulated plan only, no real robots.";});
+$("clearBtn").addEventListener("click",function(){state=defaultState();render();});
+$("simHourBtn").addEventListener("click",function(){state=simulateHour(state);$("simMsg").textContent="Simulated +1 hour. Batteries updated in the plan only.";render();});
+$("simChargeBtn").addEventListener("click",function(){state.robots.forEach(function(r){r.battery=100;});$("simMsg").textContent="Simulated full charge for every robot in the plan.";render();});
+$("exportBtn").addEventListener("click",function(){$("jsonText").value=JSON.stringify(exportData(state),null,2);$("exportMsg").textContent="Exported plan JSON above. It contains plan data only — no robot credentials or connections.";});
+$("importBtn").addEventListener("click",function(){try{state=importData(JSON.parse($("jsonText").value));if(!state.zones.length)state.zones=defaultState().zones;$("exportMsg").textContent="Imported plan.";render();}catch(e){$("exportMsg").textContent="Import failed: paste valid exported JSON first.";}});
+$("resetBtn").addEventListener("click",function(){state=defaultState();$("jsonText").value="";$("exportMsg").textContent="Plan reset.";render();});
+$("copyBtn").addEventListener("click",function(){var el=$("summaryText");el.select();try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(el.value);else document.execCommand("copy");$("exportMsg").textContent="Summary copied (or selected — press copy).";}catch(e){$("exportMsg").textContent="Summary selected — press copy.";}});
+$("printBtn").addEventListener("click",function(){window.print();});
+document.addEventListener("click",function(ev){var t=ev.target;
+ var dr=t.getAttribute&&t.getAttribute("data-del-robot"),dt=t.getAttribute&&t.getAttribute("data-del-task"),dz=t.getAttribute&&t.getAttribute("data-del-zone"),ch=t.getAttribute&&t.getAttribute("data-charge");
+ if(dr){state.robots=state.robots.filter(function(r){return r.id!==dr;});state.tasks.forEach(function(x){if(x.robotId===dr)x.robotId="";});render();}
+ if(dt){state.tasks=state.tasks.filter(function(x){return x.id!==dt;});render();}
+ if(dz){state.zones=state.zones.filter(function(z){return z.id!==dz;});render();}
+ if(ch){var r=robotById(ch);if(r)r.status="charging";render();}
+});
+document.addEventListener("change",function(ev){var id=ev.target.getAttribute&&ev.target.getAttribute("data-assign");if(id){var t=state.tasks.filter(function(x){return x.id===id;})[0];if(t){t.robotId=ev.target.value;render();}}});
+
+// Left scrolling icon rail
+var railBtns=[].slice.call(document.querySelectorAll(".rail button"));
+function setActive(id){railBtns.forEach(function(b){if(b.getAttribute("data-xgo-target")===id)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current");});}
+railBtns.forEach(function(b){b.addEventListener("click",function(){var id=b.getAttribute("data-xgo-target");setActive(id);var el=document.getElementById(id);if(el&&el.scrollIntoView)el.scrollIntoView({behavior:"smooth",block:"start"});});});
+setActive("overview");
+render();
+</script>
+
+<script>
+/* Xgo 3D hero: stylised simulated robot fleet on a floor grid (planning only, no real robot control or tracking) */
+(function(){
+"use strict";
+var cv=document.getElementById("heroCanvas"); if(!cv) return;
+var ctx=null; try{ctx=cv.getContext("2d");}catch(e){ctx=null;} if(!ctx) return;
+var reduced=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+var W=0,H=0,raf=0,last=0;
+var view={s:1,tx:0,ty:0},target={s:1,tx:0,ty:0}; /* zoom/pan state, smoothed toward target */
+function clampView(){target.s=Math.max(1,Math.min(3.5,target.s));var mx=W*0.55*(target.s-1)+30,my=H*0.55*(target.s-1)+24;target.tx=Math.max(-mx,Math.min(mx,target.tx));target.ty=Math.max(-my,Math.min(my,target.ty));
+ var lb=document.querySelector("[data-hero-zoom-label]");if(lb)lb.textContent=Math.round(target.s*100)+"%";}
+function zoomAt(factor,ax,ay){var ns=Math.max(1,Math.min(3.5,target.s*factor)),ratio=ns/target.s;
+ target.tx=(ax-W/2)-(ax-W/2-target.tx)*ratio;target.ty=(ay-H/2)-(ay-H/2-target.ty)*ratio;target.s=ns;clampView();applyZoom();}
+function resetZoom(){target={s:1,tx:0,ty:0};clampView();applyZoom();}
+function applyZoom(){if(reduced){view={s:target.s,tx:target.tx,ty:target.ty};draw(2.4);}} /* reduced-motion: instant, no smooth animation */
+function smoothZoom(){view.s+=(target.s-view.s)*0.18;view.tx+=(target.tx-view.tx)*0.18;view.ty+=(target.ty-view.ty)*0.18;
+ if(Math.abs(target.s-view.s)<0.001&&Math.abs(target.tx-view.tx)<0.1&&Math.abs(target.ty-view.ty)<0.1){view.s=target.s;view.tx=target.tx;view.ty=target.ty;}}
+
+function resize(){var dpr=Math.min(window.devicePixelRatio||1,2);var r=cv.getBoundingClientRect();W=Math.max(280,r.width);H=Math.max(160,r.height);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(reduced)draw(2.4);}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+var bots=[
+ {lane:0.08,ph:0.10,sp:0.045,dir:1,col:"#22c55e",box:1},
+ {lane:0.30,ph:0.65,sp:0.060,dir:-1,col:"#2dd4bf",box:0},
+ {lane:0.52,ph:0.30,sp:0.075,dir:1,col:"#a3e635",box:1},
+ {lane:0.74,ph:0.85,sp:0.090,dir:-1,col:"#34d399",box:0},
+ {lane:0.95,ph:0.45,sp:0.105,dir:1,col:"#4ade80",box:1}
+];
+function draw(t){
+ var cx=W/2,horizon=H*0.34,i;
+ ctx.save();ctx.translate(cx+view.tx,H/2+view.ty);ctx.scale(view.s,view.s);ctx.translate(-cx,-H/2); /* zoom/pan transform */
+ var g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#071a10");g.addColorStop(.34,"#06130c");g.addColorStop(1,"#08170f");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ var rg=ctx.createRadialGradient(cx,horizon,4,cx,horizon,W*0.45);rg.addColorStop(0,"rgba(53,212,106,.30)");rg.addColorStop(1,"rgba(53,212,106,0)");ctx.fillStyle=rg;ctx.fillRect(0,0,W,H);
+ /* charging docks on back wall */
+ for(i=0;i<5;i++){var dx=W*0.14+i*W*0.18,dw=W*0.10,dh=H*0.20,dy=horizon-dh;
+  ctx.fillStyle="#0a2013";rr(dx,dy,dw,dh,6);ctx.fill();ctx.strokeStyle="rgba(53,212,106,.55)";ctx.stroke();
+  var pulse=0.45+0.55*Math.abs(Math.sin(t*2+i));ctx.save();ctx.shadowColor="#35d46a";ctx.shadowBlur=12*pulse;ctx.fillStyle="rgba(125,255,158,"+pulse+")";ctx.fillRect(dx+dw*0.18,dy+dh*0.18,dw*0.64,3);ctx.restore();
+  ctx.fillStyle="rgba(155,231,176,.8)";ctx.font="700 "+Math.max(8,H*0.045)+"px monospace";ctx.textAlign="center";ctx.fillText("DOCK "+(i+1),dx+dw/2,dy+dh*0.72);}
+ /* perspective floor grid, moving toward viewer */
+ ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(W,H);ctx.lineTo(cx+W*0.34,horizon);ctx.lineTo(cx-W*0.34,horizon);ctx.closePath();ctx.fillStyle="#0a1a10";ctx.fill();
+ ctx.lineWidth=1;
+ for(i=-8;i<=8;i++){ctx.strokeStyle="rgba(53,212,106,.18)";ctx.beginPath();ctx.moveTo(cx+i*W*0.042,horizon);ctx.lineTo(cx+i*W*0.14,H);ctx.stroke();}
+ for(i=0;i<10;i++){var f=((i/10)+(t*0.04)%0.1);var yy=horizon+(H-horizon)*f*f;ctx.strokeStyle="rgba(53,212,106,"+(0.07+0.32*f)+")";ctx.beginPath();ctx.moveTo(cx-W*(0.34+0.42*f),yy);ctx.lineTo(cx+W*(0.34+0.42*f),yy);ctx.stroke();}
+ /* zone pads */
+ [[0.16,0.72,"rgba(45,212,191,.16)"],[0.66,0.60,"rgba(163,230,53,.14)"],[0.42,0.88,"rgba(53,212,106,.16)"]].forEach(function(p){
+  ctx.fillStyle=p[2];ctx.beginPath();ctx.ellipse(W*p[0],H*p[1],W*0.13,H*0.055,0,0,7);ctx.fill();ctx.strokeStyle="rgba(125,255,158,.35)";ctx.stroke();});
+ /* robots far-to-near for occlusion */
+ var placed=bots.map(function(b){
+  var prog=((b.ph+t*b.sp*b.dir)%1+1)%1; /* 0..1 across floor */
+  var x=W*(0.06+0.88*prog), y=horizon+(H-horizon)*(0.16+0.78*b.lane)+Math.sin(t*3+b.ph*9)*2;
+  var sc=0.42+b.lane*1.05; return {b:b,x:x,y:y,sc:sc,prog:prog};
+ }).sort(function(a,b2){return a.y-b2.y;});
+ placed.forEach(function(p){
+  var b=p.b,u=H*0.15*p.sc,x=p.x,y=p.y;
+  /* path trail */
+  ctx.strokeStyle="rgba(125,255,158,.35)";ctx.setLineDash([4,5]);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x-b.dir*u*2.4,y+u*0.52);ctx.lineTo(x,y+u*0.52);ctx.stroke();ctx.setLineDash([]);
+  /* lidar scan ring */
+  ctx.strokeStyle="rgba(125,255,158,"+(0.14+0.12*Math.sin(t*4+b.ph*7))+")";ctx.beginPath();ctx.ellipse(x,y+u*0.52,u*1.25,u*0.34,0,0,7);ctx.stroke();
+  ctx.fillStyle="rgba(0,0,0,.55)";ctx.beginPath();ctx.ellipse(x,y+u*0.55,u*0.85,u*0.22,0,0,7);ctx.fill();
+  ctx.save();ctx.translate(x,y);ctx.scale(b.dir,1);
+  /* wheels */
+  [-0.42,0.42].forEach(function(wx){ctx.fillStyle="#0b120d";ctx.beginPath();ctx.arc(wx*u,u*0.42,u*0.24,0,7);ctx.fill();ctx.strokeStyle="#9be7b0";ctx.lineWidth=Math.max(1,u*0.05);for(var k=0;k<3;k++){var a=t*5*b.dir+k*2.09;ctx.beginPath();ctx.moveTo(wx*u,u*0.42);ctx.lineTo(wx*u+Math.cos(a)*u*0.19,u*0.42+Math.sin(a)*u*0.19);ctx.stroke();}});
+  /* body */
+  var bg=ctx.createLinearGradient(0,-u*0.7,0,u*0.5);bg.addColorStop(0,"#eaffef");bg.addColorStop(.35,b.col);bg.addColorStop(1,"#14532d");ctx.fillStyle=bg;rr(-u*0.68,-u*0.55,u*1.36,u*1.0,u*0.28);ctx.fill();ctx.strokeStyle="rgba(0,0,0,.4)";ctx.stroke();
+  /* package */
+  if(b.box){ctx.fillStyle="#b45309";rr(-u*0.34,-u*1.02,u*0.68,u*0.5,u*0.06);ctx.fill();ctx.strokeStyle="rgba(0,0,0,.45)";ctx.strokeRect(-u*0.34,-u*1.02,u*0.68,u*0.5);}
+  /* dome head + visor eye */
+  var hg=ctx.createRadialGradient(-u*0.15,-u*1.15,2,0,-u*0.95,u*0.62);hg.addColorStop(0,"#ffffff");hg.addColorStop(1,"#86c79b");ctx.fillStyle=hg;ctx.beginPath();ctx.arc(u*0.18,-u*0.92,u*0.46,Math.PI,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#04120a";rr(-u*0.08,-u*1.12,u*0.56,u*0.30,u*0.14);ctx.fill();
+  var eyeX=u*0.20+Math.sin(t*2.2+b.ph*8)*u*0.10;ctx.save();ctx.shadowColor="#7dff9e";ctx.shadowBlur=12;ctx.fillStyle="#7dff9e";ctx.beginPath();ctx.arc(eyeX,-u*0.97,u*0.085,0,7);ctx.fill();ctx.restore();
+  /* antenna beacon */
+  ctx.strokeStyle="#c8f7d4";ctx.lineWidth=Math.max(1,u*0.05);ctx.beginPath();ctx.moveTo(u*0.18,-u*1.36);ctx.lineTo(u*0.18,-u*1.62);ctx.stroke();
+  var blink=Math.sin(t*6+b.ph*11)>0?1:0.25;ctx.save();ctx.shadowColor="#35d46a";ctx.shadowBlur=14*blink;ctx.fillStyle="rgba(125,255,158,"+blink+")";ctx.beginPath();ctx.arc(u*0.18,-u*1.68,u*0.10,0,7);ctx.fill();ctx.restore();
+  /* chest light + arm */
+  ctx.save();ctx.shadowColor=b.col;ctx.shadowBlur=10;ctx.fillStyle="#eaffef";ctx.beginPath();ctx.arc(0,-u*0.05,u*0.13,0,7);ctx.fill();ctx.restore();
+  ctx.strokeStyle="#14532d";ctx.lineWidth=Math.max(2,u*0.14);ctx.lineCap="round";ctx.beginPath();ctx.moveTo(u*0.62,-u*0.25);ctx.lineTo(u*0.92,u*0.05+Math.sin(t*3+b.ph*6)*u*0.08);ctx.stroke();
+  ctx.restore();
+ });
+ctx.restore();
+}
+function frame(ts){raf=requestAnimationFrame(frame);if(ts-last<33)return;last=ts;smoothZoom();draw(ts/1000);} /* cap ~30fps */
+function start(){if(reduced){draw(2.4);return;}if(!raf)raf=requestAnimationFrame(frame);}
+function stop(){if(raf)cancelAnimationFrame(raf);raf=0;}
+document.addEventListener("visibilitychange",function(){if(document.hidden)stop();else start();});
+window.addEventListener("resize",resize);
+
+/* zoom controls: +/-/reset buttons, wheel, pinch, drag pan, double-click, keyboard */
+Array.prototype.forEach.call(document.querySelectorAll("[data-hero-zoom]"),function(b){
+ b.addEventListener("click",function(){var a=b.getAttribute("data-hero-zoom");
+  if(a==="in")zoomAt(1.3,W/2,H/2);else if(a==="out")zoomAt(1/1.3,W/2,H/2);else resetZoom();});});
+cv.addEventListener("wheel",function(e){e.preventDefault();var r=cv.getBoundingClientRect();
+ zoomAt(Math.exp(-e.deltaY*0.0015),e.clientX-r.left,e.clientY-r.top);},{passive:false});
+var pointers=new Map(),pinchDist=0,pinchMid=null;
+cv.addEventListener("pointerdown",function(e){cv.setPointerCapture(e.pointerId);
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});pinchDist=0;pinchMid=null;});
+cv.addEventListener("pointermove",function(e){if(!pointers.has(e.pointerId))return;
+ var prev=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ var pts=Array.from(pointers.values()),r=cv.getBoundingClientRect();
+ if(pts.length===1){target.tx+=e.clientX-prev.x;target.ty+=e.clientY-prev.y;clampView();applyZoom();} /* drag pan */
+ else if(pts.length===2){var dx=pts[0].x-pts[1].x,dy=pts[0].y-pts[1].y,dist=Math.hypot(dx,dy);
+  var mid={x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
+  if(pinchDist>0&&pinchMid){target.tx+=mid.x-pinchMid.x;target.ty+=mid.y-pinchMid.y;
+   zoomAt(dist/pinchDist,mid.x-r.left,mid.y-r.top);} /* pinch zoom */
+  pinchDist=dist;pinchMid=mid;}});
+function endPointer(e){pointers.delete(e.pointerId);pinchDist=0;pinchMid=null;}
+cv.addEventListener("pointerup",endPointer);cv.addEventListener("pointercancel",endPointer);
+cv.addEventListener("dblclick",resetZoom);
+cv.addEventListener("keydown",function(e){var k=e.key;
+ if(k==="+"||k==="=")zoomAt(1.3,W/2,H/2);else if(k==="-"||k==="_")zoomAt(1/1.3,W/2,H/2);
+ else if(k==="0")resetZoom();
+ else if(k.indexOf("Arrow")===0){target.tx+=k==="ArrowLeft"?24:k==="ArrowRight"?-24:0;
+  target.ty+=k==="ArrowUp"?24:k==="ArrowDown"?-24:0;clampView();applyZoom();}
+ else return;e.preventDefault();});
+
+resize();start();
+})();
+</script>
+
+</body>
+</html>
