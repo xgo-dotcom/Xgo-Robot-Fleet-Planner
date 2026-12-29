@@ -119,12 +119,19 @@ nav.rail button.on,.rail button.on,nav.rail button.active,.rail button.active{co
 <h1>Xgo Robot Fleet Planner <span class="good">v1000.0</span></h1>
 <p>Plan a robot fleet on paper first: robots, tasks, zones, assignments, a schedule, and simulated battery drain — before any real robot moves.</p>
 <p class="warn"><strong>Planning / simulation only.</strong> This app does <strong>not</strong> control real robots. No real robot control, no connection to robots, no GPS tracking, no live telemetry, no commands are sent anywhere. Battery numbers are simulated estimates only.</p>
-<p class="muted small">Local/offline-first privacy: no network calls, no account, no external scripts — your data stays on this device in your browser's localStorage. Suggested price: US$19.</p>
+<p class="muted small">Local/offline-first privacy: no network calls, no account, no external scripts — your data stays on this device in your browser's localStorage. Subscription: A$20/month.</p>
 <figure class="hero3d" aria-label="Animated stylised 3D simulation of a robot fleet moving on a floor grid">
 <canvas id="heroCanvas" tabindex="0" role="img" aria-label="Stylised 3D simulation: a fleet of robots moving across a perspective floor grid in front of charging docks. Planning simulation only, no real robot control or tracking."></canvas>
 <div class="zoomctl" role="group" aria-label="hero zoom controls"><button type="button" data-hero-zoom="out" aria-label="Zoom hero out">−</button><span data-hero-zoom-label aria-live="polite">100%</span><button type="button" data-hero-zoom="in" aria-label="Zoom hero in">+</button><button type="button" data-hero-zoom="reset" aria-label="Reset hero zoom">⟲</button></div>
 <figcaption>Stylised 3D simulation — robot fleet on a floor grid, in depth. Planning only: no real robot control, no GPS tracking, no live telemetry. Pinch, scroll, drag, or use +/− to zoom and pan; ⟲ resets.</figcaption>
 </figure>
+<section id="xgo-subscribe" aria-label="Subscribe with Stripe or PayPal" style="max-width:960px;margin:14px auto;padding:14px 16px;border:1px solid rgba(255,201,71,.55);border-radius:16px;background:rgba(10,22,40,.88);color:#eef6ff;text-align:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-sizing:border-box">
+<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">
+<a href="https://buy.stripe.com/7sY14nbvdgUp8IebJM33W00" target="_blank" rel="noopener noreferrer" data-xgo-payment-provider="stripe" title="Subscribe safely on Stripe — A$20/month" style="flex:1 1 220px;max-width:360px;padding:13px 16px;border:0;border-radius:12px;background:#635bff;color:#fff;font-weight:800;cursor:pointer;opacity:1;text-decoration:none;text-align:center;display:flex;align-items:center;justify-content:center;box-sizing:border-box">💳 Subscribe with Stripe — A$20/month</a>
+<button type="button" disabled aria-disabled="true" data-xgo-payment-provider="paypal" title="PayPal subscription checkout is being set up" style="flex:1 1 220px;max-width:360px;padding:13px 16px;border:0;border-radius:12px;background:#ffc439;color:#111;font-weight:800;cursor:not-allowed;opacity:.75">🅿️ Subscribe with PayPal — A$20/month</button>
+</div>
+<p style="margin:10px 0 0;font-size:13px;line-height:1.45;color:#cfe3ff">Subscription only — software package + app included in the A$20/month subscription. Stripe checkout is live — tap Subscribe with Stripe to pay safely on Stripe. PayPal checkout is still being set up, so that button is not live yet and takes no payment. Pay only on Stripe checkout (or PayPal once live) — never by bank transfer, gift card or code — and cancel any time with Stripe or PayPal. No card details are entered in this app.</p>
+</section>
 </header>
 
 <section class="card" id="overview">
@@ -275,7 +282,7 @@ nav.rail button.on,.rail button.on,nav.rail button.active,.rail button.active{co
 <h3>privacy</h3>
 <p>Local/offline-first privacy: no network calls and no account — your data stays on this device in localStorage. Exported JSON goes only where you paste or save it.</p>
 <h3>Licence</h3>
-<p>© 2026 Joel Garland / Xgo — All Rights Reserved. Do not copy, redistribute or use commercially without permission. Suggested price: US$19.</p>
+<p>© 2026 Joel Garland / Xgo — All Rights Reserved. Do not copy, redistribute or use commercially without permission. Subscription: A$20/month.</p>
 </section>
 
 <footer class="muted small">
@@ -330,7 +337,7 @@ function importData(obj){if(!obj||typeof obj!=="object")throw new Error("Not a p
  tasks:tasks.map(function(t){return{id:String(t.id||uid("task")),title:String(t.title||"Task"),zone:String(t.zone||"Unzoned"),start:timeToMin(t.start)!=null?t.start:"09:00",durationMin:clamp(t.durationMin||30,1,1440),priority:PRIORITIES.indexOf(t.priority)>=0?t.priority:"medium",robotId:String(t.robotId||"")};})};}
 window.XgoRobotFleet={clampBattery:clampBattery,drainForTask:drainForTask,batteryAfter:batteryAfter,runtimeHours:runtimeHours,batteryState:batteryState,validateRobot:validateRobot,validateTask:validateTask,validateZone:validateZone,scheduleSort:scheduleSort,findConflicts:findConflicts,estimateFleet:estimateFleet,pickRobotForTask:pickRobotForTask,simulateHour:simulateHour,summaryText:summaryText,exportData:exportData,importData:importData,timeToMin:timeToMin,minToTime:minToTime,TYPES:TYPES,STATUSES:STATUSES,PRIORITIES:PRIORITIES};
 
-function defaultState(){return{zones:[{id:"zone-warehouse",name:"Warehouse A",note:""},{id:"zone-yard",name:"Yard",note:""},{id:"zone-office",name:"Office",note:""}],robots:[],tasks:[]};}
+function defaultState(){return{zones:[{id:"zone-warehouse",name:"Warehouse A",note:""},{id:"zone-yard",name:"Yard",note:""},{id:"zsubscriptionice",name:"Office",note:""}],robots:[],tasks:[]};}
 function exampleState(){var s=defaultState();
  s.robots=[{id:"robot-rover1",name:"Rover-1",type:"delivery",zone:"Warehouse A",battery:92,drainPerHour:14,status:"idle"},
  {id:"robot-scrub1",name:"Scrub-1",type:"cleaning",zone:"Office",battery:64,drainPerHour:18,status:"working"},
