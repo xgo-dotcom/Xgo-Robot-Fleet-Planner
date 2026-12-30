@@ -33,7 +33,7 @@ check("spec help: steps, honest limits, privacy, licence", !!help && help.textCo
 check("spec phone css: rail padding + no overflow-x", html.includes("padding-left:64px") && html.includes("overflow-x:hidden"));
 check("spec focus visible + reduced motion + print", html.includes(":focus-visible") && html.includes("prefers-reduced-motion") && html.includes("@media print"));
 check("spec local/offline-first privacy note", html.includes("Local/offline-first privacy") && html.includes("data stays on this device"));
-check("spec US$19 suggested price shown", html.includes("US$19") && readme.includes("US$19"));
+check("spec A$20/month suggested price shown", html.includes("A$20/month") && readme.includes("A$20/month"));
 check("spec copyright line", html.includes("© 2026 Joel Garland / Xgo") && html.includes("All Rights Reserved"));
 check("dark terminal styling", html.includes("ui-monospace") && html.includes("background:#050a08"));
 
@@ -47,7 +47,7 @@ check("honest: zones are labels, not geofences", /zones are labels/i.test(html))
 check("honest: auto-assign does not dispatch", /does not dispatch real robots/i.test(html));
 check("no fetch/XHR/WebSocket", !/fetch\(|XMLHttpRequest|WebSocket/.test(html));
 check("no external scripts/links/images", !/<script[^>]+src=|<link[^>]+href="(?!data:)|<img[^>]+src="http/i.test(html));
-check("no external URLs at all", !/https?:\/\//.test(html));
+check("no external URLs except Stripe/PayPal subscription links", !/https?:\/\//.test(html.replace(/href="https:\/\/(?:buy\.stripe\.com|checkout\.stripe\.com|www\.paypal\.com)\/[^"]+"/g, 'href=""')));
 check("data in localStorage only", html.includes("localStorage") && html.includes("xgo-robot-fleet-planner-v1000"));
 check("readme honest limits", /No real robot control/.test(readme) && /simulated estimates only/.test(readme));
 check("readme local preview before live", /Local preview before live/.test(readme));
@@ -243,7 +243,7 @@ check("hero reduced-motion JS static frame", html.includes('matchMedia("(prefers
 check("hero pause when hidden", html.includes("visibilitychange") && html.includes("document.hidden"));
 check("hero DPR cap + ~30fps cap", html.includes("Math.min(window.devicePixelRatio||1,2)") && html.includes("ts-last<33"));
 check("hero canvas phone height (zoomable)", html.includes(".hero3d canvas{display:block;width:100%;height:212px}"));
-check("no external assets (3D)", !/<script[^>]+src=|<link[^>]+href="(?!data:)|<img[^>]+src="(?!data:)/i.test(html) && !/https?:\/\//.test(html));
+check("no external assets (3D) except Stripe/PayPal subscription links", !/<script[^>]+src=|<link[^>]+href="(?!data:)|<img[^>]+src="(?!data:)/i.test(html) && !/https?:\/\//.test(html.replace(/href="https:\/\/(?:buy\.stripe\.com|checkout\.stripe\.com|www\.paypal\.com)\/[^"]+"/g, 'href=""')));
 
 
 // --- Zoom: pinch / wheel / buttons / drag pan / reset / smooth ---
@@ -262,7 +262,7 @@ check("zoom touch-action none + grab cursor", html.includes(".hero3d canvas{poin
 check("zoom buttons >=48px tap targets", html.includes(".zoomctl button{min-width:48px;min-height:48px"));
 check("zoom reduced-motion instant (no smooth)", html.includes("reduced-motion: instant") && html.includes("view={s:target.s,tx:target.tx,ty:target.ty};draw(2.4)"));
 check("zoom hint in caption, honest limits kept", html.includes("Pinch, scroll, drag") && html.includes("no real robot control, no GPS tracking"));
-check("zoom no external assets", !/<script[^>]+src=|<link[^>]+href="(?!data:)|<img[^>]+src="(?!data:)/i.test(html) && !/https?:\/\//.test(html));
+check("zoom no external assets except Stripe/PayPal subscription links", !/<script[^>]+src=|<link[^>]+href="(?!data:)|<img[^>]+src="(?!data:)/i.test(html) && !/https?:\/\//.test(html.replace(/href="https:\/\/(?:buy\.stripe\.com|checkout\.stripe\.com|www\.paypal\.com)\/[^"]+"/g, 'href=""')));
 
 
 /* Xgo style + picture guide */
